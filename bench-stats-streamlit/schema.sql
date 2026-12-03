@@ -48,3 +48,30 @@ grant select, insert, update, delete on table public.players, public.games, publ
 alter table players enable row level security;
 alter table games enable row level security;
 alter table settings enable row level security;
+
+-- ---------- For the web page (docs/bench-stats) ----------
+-- The web page runs in the browser with the publishable key and a team login, so it is
+-- the "authenticated" role. These lines let signed-in users read and write the three
+-- tables, keep everyone else (the "anon" role) out, and turn on live updates.
+-- Also turn OFF "Allow new users to sign up" in Supabase (Authentication → Sign In / Providers),
+-- or anyone could make an account and get in.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.players, public.games, public.settings to authenticated;
+
+drop policy if exists "team login can read and write" on players;
+drop policy if exists "team login can read and write" on games;
+drop policy if exists "team login can read and write" on settings;
+create policy "team login can read and write" on players for all to authenticated using (true) with check (true);
+create policy "team login can read and write" on games for all to authenticated using (true) with check (true);
+create policy "team login can read and write" on settings for all to authenticated using (true) with check (true);
+
+-- Live updates for people watching from another device. Skips tables already added.
+do $$
+declare t text;
+begin
+  foreach t in array array['players', 'games', 'settings'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
