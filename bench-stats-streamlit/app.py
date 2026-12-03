@@ -45,6 +45,20 @@ def get_store():
     return LocalStore(Path(__file__).parent / "local_data.json")
 
 
+def db_error_message(e: Exception) -> str:
+    text = str(e)
+    if "PGRST125" in text or "Invalid path" in text:
+        return ("Supabase didn't recognize the address. In the app's Secrets, SUPABASE_URL should be just the "
+                "project URL, like https://abcd1234.supabase.co (nothing after .co).")
+    if "PGRST205" in text or "Could not find the table" in text or "does not exist" in text:
+        return ("Connected to Supabase, but the tables aren't there yet. Run schema.sql in Supabase's SQL Editor, "
+                "then reload.")
+    if "401" in text or "Invalid API key" in text or "JWT" in text or "permission denied" in text:
+        return ("Supabase refused the key. In the app's Secrets, SUPABASE_KEY should be the secret (service_role) "
+                "key, not the anon or publishable key.")
+    return f"Can't reach the database right now ({text}). Check the internet connection and reload."
+
+
 def password_gate() -> None:
     pw = secret("APP_PASSWORD")
     if not pw or st.session_state.get("authed"):
@@ -448,7 +462,7 @@ def main():
         players, games = store.players(), store.games()
         colors = valid_colors(store.setting("colors"))
     except Exception as e:
-        st.error(f"Can't reach the database right now ({e}). Check the internet connection and reload.")
+        st.error(db_error_message(e))
         st.stop()
     inject_css(colors)
     st.markdown(f'<div class="bs-band"><div class="t">Bench Stats</div><span>'

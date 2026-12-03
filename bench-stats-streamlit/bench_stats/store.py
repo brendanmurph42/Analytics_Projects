@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -20,12 +21,32 @@ def _clean(row: dict, fields: list[str]) -> dict:
     return {k: row.get(k) for k in fields if k in row}
 
 
+def normalize_url(url: str) -> str:
+    """Turn what people paste into the project URL the client wants: https://<ref>.supabase.co
+
+    Accepts the REST endpoint (".../rest/v1/"), a trailing slash, a missing https://, stray
+    quotes or spaces, and the dashboard address (supabase.com/dashboard/project/<ref>).
+    """
+    u = str(url).strip().strip('"').strip("'").strip()
+    m = re.search(r"supabase\.com/dashboard/project/([a-z0-9]+)", u)
+    if m:
+        return f"https://{m.group(1)}.supabase.co"
+    if not re.match(r"^https?://", u):
+        u = "https://" + u
+    u = u.rstrip("/")
+    for suffix in ("/rest/v1", "/rest", "/auth/v1"):
+        if u.endswith(suffix):
+            u = u[: -len(suffix)]
+    return u.rstrip("/")
+
+
 class SupabaseStore:
     shared = True
 
     def __init__(self, url: str, key: str):
         from supabase import create_client
-        self.db = create_client(url, key)
+        self.url = normalize_url(url)
+        self.db = create_client(self.url, str(key).strip().strip('"').strip("'"))
 
     def players(self) -> list[dict]:
         return self.db.table("players").select("*").execute().data or []

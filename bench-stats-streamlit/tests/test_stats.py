@@ -115,3 +115,17 @@ def test_box_editor_round_trip_keeps_exact_seconds():
 def test_box_warnings_flag_makes_over_attempts():
     df = pd.DataFrame([{"#": "3", "Player": "Alex", "2PM": 3, "2PA": 2, "3PM": 0, "3PA": 0, "FTM": 0, "FTA": 0}])
     assert S.box_warnings(df) == ["#3 Alex: 2PM is more than 2PA"]
+
+
+@pytest.mark.parametrize("pasted", [
+    "https://abcd1234.supabase.co",
+    "https://abcd1234.supabase.co/",
+    "https://abcd1234.supabase.co/rest/v1/",
+    "https://abcd1234.supabase.co/rest/v1",
+    " abcd1234.supabase.co ",
+    '"https://abcd1234.supabase.co"',
+    "https://supabase.com/dashboard/project/abcd1234/settings/api",
+])
+def test_supabase_url_is_normalized(pasted):
+    from bench_stats.store import normalize_url
+    assert normalize_url(pasted) == "https://abcd1234.supabase.co"
