@@ -65,9 +65,18 @@ td.l,th.l{text-align:left}tfoot td{font-weight:600;border-top:2px solid var(--in
 .btns button.mk{background:color-mix(in srgb,var(--or) 18%,var(--bg));border-color:var(--or)}
 .btns button.subb{margin-left:auto;font-size:13px}
 .sec{font:600 13px Inter,sans-serif;color:var(--mut);margin:18px 0 0}
-.find{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0 0;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0}
+.subs{margin:16px 0 4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.find{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 12px;border-radius:24px;background:var(--bg)}
+.chip .n{font-size:16px}.chip small{font:600 12px Inter,sans-serif;color:var(--mut)}
+.chip.in{background:color-mix(in srgb,var(--sky) 28%,var(--bg));border-color:var(--sky)}
+.chip.hide{display:none}
+.chips-label{font:600 13px Inter,sans-serif;color:var(--mut);width:100%;margin-top:4px}
+.chips-label.hide{display:none}
+.toomany{color:var(--bad);font-weight:600}
+details.bench>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style-position:inside}
 .find input{flex:1 1 260px;font-size:17px;min-height:48px}
-.prow.hide,.sec.hide{display:none}
 .log{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
 .log span:first-child{color:var(--ink);font-weight:600}
 .box input{width:58px;min-height:40px;text-align:right;padding:0 6px}
@@ -144,7 +153,7 @@ const pct=(m,a)=>a?(100*m/a).toFixed(0)+'%':'–';
 const SUPABASE_URL='https://bvhxcjedjarvunyfrowg.supabase.co';
 const SUPABASE_KEY='sb_publishable_cl8N4lcJL9SQt3z42tuU-Q_nC1mbU5z';
 
-let q='';
+let q='',benchOpen=false;
 let db=null,players=[],games=[],per='pg',sortK='ppg',sortD=-1,curId=null,editId=null,armed=null;
 try{curId=localStorage.getItem('bs-cur')}catch(e){}
 const pending={},dirty={},failed={};
@@ -299,10 +308,19 @@ function vLive(g){
     <div class="team r"><span class="nm">${esc(g.opp)}</span><span class="score">${+g.oppScore||0}</span>
       <div class="opp"><button data-a="opp" data-v="1">+1</button><button data-a="opp" data-v="2">+2</button><button data-a="opp" data-v="3">+3</button></div></div></div>
   <div class="tools"><button data-a="undo" ${g.log?.length?'':'disabled'}>Undo last</button><button data-a="box" data-id="${esc(g.id)}">Edit box score</button><button data-a="end" class="${armed==='end'?'warn':''}">${g.status==='final'?'Game is final':armed==='end'?'Tap again to end game':'End game'}</button>
-    <span class="line" style="align-self:center">${on.length} on court${on.length!==5?' · tap “Sub in” to set your five':''} · minutes count while the clock runs</span></div>
+    <span class="line" style="align-self:center">${on.length} on court${on.length!==5?' · set your five above':''} · minutes count while the clock runs</span></div>
   <div class="log">${(g.log||[]).slice(-8).reverse().map(e=>`<span>${esc(e.label)}</span>`).join('')||'<span>Tap a stat button to start logging.</span>'}</div>
-  ${ps.length?`<div class="find"><input id="pfind" type="search" placeholder="Find a player to sub: name or number" value="${esc(q)}" autocomplete="off" enterkeyhint="go" aria-label="Find a player"><span class="line" id="findInfo"></span></div>
-  <p class="sec" id="secOn">On the floor</p>${ps.filter(p=>on.includes(p.id)).map(row).join('')||'<p class="line" id="nobodyOn">Nobody yet.</p>'}<p class="sec" id="secBench">Bench</p>${ps.filter(p=>!on.includes(p.id)).map(row).join('')}`:'<div class="empty">Add players on the Roster tab first.</div>'}`;
+  ${ps.length?`<div class="subs">
+    <div class="find"><input id="pfind" type="search" placeholder="Sub: type a name or number" value="${esc(q)}" autocomplete="off" enterkeyhint="go" aria-label="Find a player to sub"><span class="line" id="findInfo"></span></div>
+    <div class="chips">${chipGroup('On the floor',ps.filter(p=>on.includes(p.id)),true)}${chipGroup('Bench',ps.filter(p=>!on.includes(p.id)),false)}</div>
+    <p class="note" style="margin:8px 0 0">${on.length>5?`<span class="toomany">${on.length} on the floor. Sub someone out.</span>`:on.length<5?`${on.length} on the floor. Tap bench players to sub them in.`:'Tap a player to sub them in or out.'}</p>
+  </div>
+  <p class="sec">On the floor</p>${ps.filter(p=>on.includes(p.id)).map(row).join('')||'<p class="line">Nobody yet. Tap players above to sub them in.</p>'}
+  <details class="bench" ${benchOpen?'open':''}><summary class="sec">Bench stat buttons (for a stat by someone not on the floor)</summary>${ps.filter(p=>!on.includes(p.id)).map(row).join('')}</details>`:'<div class="empty">Add players on the Roster tab first.</div>'}`;
+}
+function chipGroup(label,list,isOn){
+  if(!list.length)return '';
+  return `<span class="chips-label" data-group="${isOn?'on':'bench'}">${label}</span>`+list.map(p=>`<button class="chip ${isOn?'in':''}" data-a="sub" data-pid="${esc(p.id)}" data-num="${esc(String(p.num).toLowerCase())}" data-name="${esc(String(p.name).toLowerCase())}" data-on="${isOn?1:0}"><span class="n">${esc(p.num)}</span> ${esc(p.name)} <small>${isOn?'Sub out':'Sub in'}</small></button>`).join('');
 }
 function apply(g,ch,opp,sign){
   for(const [pid,d] of Object.entries(ch)){const s=g.box[pid]??={};for(const [k,v] of Object.entries(d))s[k]=(s[k]||0)+sign*v}
@@ -311,7 +329,7 @@ function apply(g,ch,opp,sign){
 function liveAct(a,el){
   const g=games.find(x=>x.id===curId);if(!g)return;credit(g);g.box??={};g.log??=[];
   if(a!=='end')armed=null;
-  const pid=el.closest('.prow')?.dataset.pid,p=players.find(x=>x.id===pid),on=g.onCourt??=[];
+  const pid=el.dataset.pid||el.closest('.prow')?.dataset.pid,p=players.find(x=>x.id===pid),on=g.onCourt??=[];
   if(a==='stat'){const [lbl,d]=BTN[el.dataset.i],ch={[pid]:{...d}},v=pts(d);
     if(v)on.forEach(o=>{(ch[o]??={}).pm=(ch[o].pm||0)+v});
     apply(g,ch,0,1);(g.box[pid]).played=true;g.log.push({label:`#${p?.num} ${lbl}`,ch,opp:0});flashPid=pid}
@@ -342,9 +360,9 @@ function render(restore){
 }
 const softRender=()=>{if(view()!=='box')render(true)};
 function findMatches(){ // number: exact first, then starts-with; name: any word starting with the text
-  const t=q.trim().toLowerCase(),rows=[...document.querySelectorAll('.prow')];
+  const t=q.trim().toLowerCase(),rows=[...document.querySelectorAll('.chip')];
   if(!t)return {t,rows,hits:rows};
-  const digits=/^\d+$/.test(t.replace(/^#/,'')),n=t.replace(/^#/,'');
+  const n=t.replace(/^#/,''),digits=/^\d+$/.test(n);
   let hits=digits?rows.filter(r=>r.dataset.num===n):[];
   if(!hits.length)hits=rows.filter(r=>digits?r.dataset.num.startsWith(n):(' '+r.dataset.name).includes(' '+t)||r.dataset.name.includes(t));
   return {t,rows,hits};
@@ -352,17 +370,17 @@ function findMatches(){ // number: exact first, then starts-with; name: any word
 function applyFind(){
   const {t,rows,hits}=findMatches(),info=$('#findInfo');if(!info)return;
   rows.forEach(r=>r.classList.toggle('hide',!hits.includes(r)));
-  const anyOn=hits.some(r=>r.classList.contains('on')),anyBench=hits.some(r=>!r.classList.contains('on'));
-  $('#secOn')?.classList.toggle('hide',!!t&&!anyOn);$('#nobodyOn')?.classList.toggle('hide',!!t);$('#secBench')?.classList.toggle('hide',!!t&&!anyBench);
+  document.querySelectorAll('.chips-label').forEach(l=>l.classList.toggle('hide',!hits.some(r=>r.dataset.on===(l.dataset.group==='on'?'1':'0'))));
   if(!t){info.textContent='';return}
   if(!hits.length){info.textContent='No player matches “'+q.trim()+'”';return}
-  if(hits.length===1){const r=hits[0];info.textContent='Press Enter to '+(r.classList.contains('on')?'sub out':'sub in')+' #'+r.dataset.num+' '+r.querySelector('.pinfo b').textContent.replace(/^\s*\S+\s*/,'');return}
+  if(hits.length===1){const r=hits[0];info.textContent='Enter or tap to '+(r.dataset.on==='1'?'sub out':'sub in')+' #'+r.dataset.num;return}
   info.textContent=hits.length+' players match';
 }
 $('#view').addEventListener('keydown',e=>{if(e.target.id!=='pfind')return;
   if(e.key==='Escape'){q='';e.target.value='';applyFind();return}
-  if(e.key==='Enter'){e.preventDefault();const {hits}=findMatches();if(q.trim()&&hits.length===1)liveAct('sub',hits[0].querySelector('[data-a=sub]'))}});
+  if(e.key==='Enter'){e.preventDefault();const {hits}=findMatches();if(q.trim()&&hits.length===1)liveAct('sub',hits[0])}});
 addEventListener('hashchange',()=>{armed=null;render()});
+$('#view').addEventListener('toggle',e=>{if(e.target.matches?.('details.bench'))benchOpen=e.target.open},true);
 $('#view').addEventListener('click',e=>{
   const th=e.target.closest('th.s');if(th){const k=th.dataset.s;sortD=sortK===k?-sortD:(k==='num'||k==='name'?1:-1);sortK=k;return render()}
   const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
