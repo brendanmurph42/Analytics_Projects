@@ -37,6 +37,12 @@ create table if not exists settings (
   value jsonb
 );
 
+-- Let the app's key use the tables. Newer Supabase projects (2026 on) don't grant API
+-- access to new tables automatically; without this, requests fail with
+-- "permission denied" (42501). Only service_role gets access, never anon.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.players, public.games, public.settings to service_role;
+
 -- Lock the tables to the public API. The app connects with the service_role key,
 -- which bypasses row level security, so only the app can read or write.
 alter table players enable row level security;

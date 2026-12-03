@@ -46,17 +46,23 @@ def get_store():
 
 
 def db_error_message(e: Exception) -> str:
+    """Plain-language help for the usual setup mistakes, followed by Supabase's own message."""
     text = str(e)
     if "PGRST125" in text or "Invalid path" in text:
-        return ("Supabase didn't recognize the address. In the app's Secrets, SUPABASE_URL should be just the "
-                "project URL, like https://abcd1234.supabase.co (nothing after .co).")
-    if "PGRST205" in text or "Could not find the table" in text or "does not exist" in text:
-        return ("Connected to Supabase, but the tables aren't there yet. Run schema.sql in Supabase's SQL Editor, "
-                "then reload.")
-    if "401" in text or "Invalid API key" in text or "JWT" in text or "permission denied" in text:
-        return ("Supabase refused the key. In the app's Secrets, SUPABASE_KEY should be the secret (service_role) "
-                "key, not the anon or publishable key.")
-    return f"Can't reach the database right now ({text}). Check the internet connection and reload."
+        why = ("Supabase didn't recognize the address. In the app's Secrets, SUPABASE_URL should be just the "
+               "project URL, like https://abcd1234.supabase.co (nothing after .co).")
+    elif "PGRST205" in text or "Could not find the table" in text or "does not exist" in text:
+        why = "Connected to Supabase, but the tables aren't there yet. Run schema.sql in Supabase's SQL Editor, then reload."
+    elif "42501" in text or "permission denied" in text:
+        why = ("Connected to Supabase, but the app isn't allowed to use the tables yet. Newer Supabase projects "
+               "don't open new tables to the API automatically. Run schema.sql again in Supabase's SQL Editor "
+               "(it now includes the GRANT lines), then reload.")
+    elif "Invalid API key" in text or "401" in text or "JWT" in text or "No API key" in text:
+        why = ("Supabase refused the key. In the app's Secrets, SUPABASE_KEY should be the secret key "
+               "(service_role, or one starting with sb_secret_), copied in full, not the anon or publishable key.")
+    else:
+        why = "Can't reach the database right now. Check the internet connection and reload."
+    return f"{why}\n\nDetails from Supabase: {text}"
 
 
 def password_gate() -> None:
