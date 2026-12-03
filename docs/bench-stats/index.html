@@ -138,8 +138,8 @@ const pct=(m,a)=>a?(100*m/a).toFixed(0)+'%':'–';
    The project URL and the publishable (anon) key are meant to be public: what protects the data
    is the team login plus the row level security policies in bench-stats-streamlit/schema.sql.
    Never put the secret / service_role key here. */
-const SUPABASE_URL='';
-const SUPABASE_KEY='';
+const SUPABASE_URL='https://bvhxcjedjarvunyfrowg.supabase.co';
+const SUPABASE_KEY='sb_publishable_cl8N4lcJL9SQt3z42tuU-Q_nC1mbU5z';
 
 let db=null,players=[],games=[],per='pg',sortK='ppg',sortD=-1,curId=null,editId=null,armed=null;
 try{curId=localStorage.getItem('bs-cur')}catch(e){}
